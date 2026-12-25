@@ -1,0 +1,52 @@
+{
+  "name": "@syzygy-pqc/cbam-xml-verifier",
+  "version": "1.0.0",
+  "description": "Apache-2.0 €0 Forever offline CLI and ESM verifier for EU CBAM Definitive Regime (Reg (EU) 2023/956) embedded-carbon XML passports — enforces H2-DRI (54.15 kg H2/t Fe), MOE, and LC3-50 (0.526 tCO2/t clinker floor) stoichiometric physics bounds alongside SHA-512 || SHA3-512 + FIPS 204 ML-DSA-87 (4,627 B) attestation envelopes.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Syzygy Holdings B.V.",
+  "homepage": "https://github.com/arrowv14342492abdoul-ship-it/syzygy-cbam-xml-verifier#readme",
+  "bugs": {
+    "url": "https://github.com/arrowv14342492abdoul-ship-it/syzygy-cbam-xml-verifier/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arrowv14342492abdoul-ship-it/syzygy-cbam-xml-verifier.git"
+  },
+  "bin": {
+    "cbam-xml-verifier": "./bin/cbam-xml-verifier.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "eu-cbam",
+    "carbon-border-adjustment",
+    "green-steel",
+    "h2-dri",
+    "lc3-cement",
+    "pqc",
+    "ml-dsa-87",
+    "fips-204",
+    "xml-verifier",
+    "stoichiometry"
+  ],
+  "scripts": {
+    "test": "node --test test/cbamXmlVerifier.test.mjs",
+    "selftest": "node bin/cbam-xml-verifier.mjs selftest"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,11 +1,27 @@
 name: 'SYZYGY EU CBAM XML & 50t Threshold Verifier'
-description: 'Zero-dependency EU CBAM definitive-regime XML, stoichiometric emissions & 50t threshold gate.'
+description: 'EU CBAM definitive-regime (Reg 2023/956 & Omnibus Reg 2025/2083 50t) XXE-safe XML/JSON, stoichiometry, SARIF 2.1.0, CycloneDX 1.6 CBOM & real FIPS 204 ML-DSA-87 gate.'
 author: 'Syzygy Holdings B.V.'
 branding:
   icon: 'shield'
   color: 'green'
 
 inputs:
+  file:
+    description: 'Path to EU CBAM XML (.xml) or JSON (.json) passport file to verify (runs built-in selftest if omitted)'
+    required: false
+    default: ''
+  strict:
+    description: 'Enforce mandatory ML-DSA-87 signature, Authorised Declarant ID, and zero warnings ("true" or "false")'
+    required: false
+    default: 'true'
+  sarif-output:
+    description: 'Optional output path for OASIS SARIF 2.1.0 report'
+    required: false
+    default: 'cbam-verify.sarif'
+  cbom-output:
+    description: 'Optional output path for CycloneDX 1.6 CBOM report'
+    required: false
+    default: 'cbam-cbom.cdx.json'
   license:
     description: 'Optional base64 or path to offline ML-DSA-87 .syzygy-lic.json Pro/Trial license'
     required: false
@@ -15,26 +31,69 @@ inputs:
     required: false
     default: 'false'
 
+outputs:
+  verdict:
+    description: 'CBAM compliance verdict (CBAM_COMPLIANT_VERIFIED, VERIFIED_WITH_WARNINGS, or CBAM_NON_COMPLIANT_REJECTED)'
+    value: ${{ steps.cbam_verify.outputs.verdict }}
+  sarif-path:
+    description: 'Path to generated SARIF 2.1.0 report'
+    value: ${{ steps.cbam_verify.outputs.sarif_path }}
+  cbom-path:
+    description: 'Path to generated CycloneDX 1.6 CBOM'
+    value: ${{ steps.cbam_verify.outputs.cbom_path }}
+
 runs:
   using: 'composite'
   steps:
     - name: Run @syzygy-pqc/cbam-xml-verifier Verification
+      id: cbam_verify
       shell: bash
       env:
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_SARIF: ${{ inputs.sarif-output }}
+        INPUT_CBOM: ${{ inputs.cbom-output }}
         SYZYGY_LICENSE: ${{ inputs.license }}
         SYZYGY_QUIET: ${{ inputs.quiet == 'true' && '1' || '0' }}
+        ACTION_DIR: ${{ github.action_path }}
       run: |
         set -euo pipefail
-        node "${{ github.action_path }}/bin/cbam-xml-verifier.mjs" selftest
+        if [ ! -d "$ACTION_DIR/node_modules/@noble/post-quantum" ]; then
+          npm --prefix "$ACTION_DIR" ci --omit=dev --ignore-scripts 2>/dev/null || npm --prefix "$ACTION_DIR" install --omit=dev --no-audit --no-fund --ignore-scripts
+        fi
+
+        EXIT_CODE=0
+        VERDICT="SELF_TEST_PASS"
+        if [ -n "$INPUT_FILE" ]; then
+          STRICT_FLAG=""
+          if [ "$INPUT_STRICT" = "true" ]; then STRICT_FLAG="--strict"; fi
+          REPORT_JSON=$(mktemp)
+          node "$ACTION_DIR/bin/cbam-xml-verifier.mjs" verify "$INPUT_FILE" $STRICT_FLAG --json --out "$REPORT_JSON" || EXIT_CODE=$?
+          node "$ACTION_DIR/bin/cbam-xml-verifier.mjs" verify "$INPUT_FILE" $STRICT_FLAG --sarif --out "$INPUT_SARIF" >/dev/null 2>&1 || true
+          node "$ACTION_DIR/bin/cbam-xml-verifier.mjs" verify "$INPUT_FILE" $STRICT_FLAG --cbom --out "$INPUT_CBOM" >/dev/null 2>&1 || true
+          VERDICT=$(node -e 'const fs=require("node:fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(r.verdict || "UNKNOWN");' "$REPORT_JSON")
+          rm -f "$REPORT_JSON"
+        else
+          node "$ACTION_DIR/bin/cbam-xml-verifier.mjs" selftest || EXIT_CODE=$?
+        fi
+
+        {
+          echo "verdict=$VERDICT"
+          echo "sarif_path=$INPUT_SARIF"
+          echo "cbom_path=$INPUT_CBOM"
+        } >> "$GITHUB_OUTPUT"
+
         # SYZYGY_W87_STEP_SUMMARY
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           {
-            echo "### SYZYGY Compliance Check — `@syzygy-pqc/cbam-xml-verifier@1.0.0`"
+            echo "### SYZYGY EU CBAM Compliance Check — \`@syzygy-pqc/cbam-xml-verifier@1.1.0\`"
             echo ""
-            echo "| Package | License | Runtime Deps | Status |"
+            echo "| Target | Verdict | License | Runtime Deps |"
             echo "| :--- | :---: | :---: | :---: |"
-            echo "| `@syzygy-pqc/cbam-xml-verifier` | Apache-2.0 | 0 | PASS |"
+            echo "| \`${INPUT_FILE:-selftest}\` | **${VERDICT}** | Apache-2.0 | 1 (\`@noble/post-quantum\`) |"
             echo ""
-            echo "> Continuous fleet SLAs, 14-day ML-DSA-87 Pro trials & `x402` APIs: https://syzygy-pqc.eu/?dealroom=commercial&pkg=cbam-xml-verifier&cliff=cbam-edip-battery-feb&sku=syz-cbam-sme-starter-mo"
+            echo "> Continuous fleet SLAs, 14-day ML-DSA-87 Pro trials & \`x402\` APIs: https://syzygy-pqc.eu/?dealroom=commercial&pkg=cbam-xml-verifier&cliff=cbam-edip-battery-feb&sku=syz-cbam-sme-starter-mo"
           } >> "$GITHUB_STEP_SUMMARY"
         fi
+
+        exit "$EXIT_CODE"

@@ -1,7 +1,7 @@
 {
   "name": "@syzygy-pqc/cbam-xml-verifier",
-  "version": "1.0.0",
-  "description": "Apache-2.0 €0 Forever offline CLI and ESM verifier for EU CBAM Definitive Regime (Reg (EU) 2023/956) embedded-carbon XML passports — enforces H2-DRI (54.15 kg H2/t Fe), MOE, and LC3-50 (0.526 tCO2/t clinker floor) stoichiometric physics bounds alongside SHA-512 || SHA3-512 + FIPS 204 ML-DSA-87 (4,627 B) attestation envelopes.",
+  "version": "1.1.0",
+  "description": "Apache-2.0 (€0 Forever) offline CLI and ESM verifier for EU CBAM Definitive Regime (Reg (EU) 2023/956 & Omnibus Reg (EU) 2025/2083 50t de minimis) XML/JSON passports — enforces XXE-safe XML parsing, Annex I CN codes, third-country origin rules, H2-DRI / MOE / LC3-50 stoichiometric physics, Art. 31/9 tariff math, SARIF 2.1.0, CycloneDX 1.6 CBOM, and real FIPS 204 ML-DSA-87 verification via @noble/post-quantum.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Syzygy Holdings B.V.",
@@ -17,7 +17,8 @@
     "cbam-xml-verifier": "./bin/cbam-xml-verifier.mjs"
   },
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./src/index.mjs",
+    "./xml": "./src/xmlParser.mjs"
   },
   "files": [
     "bin/",
@@ -25,6 +26,7 @@
     "LICENSE",
     "README.md",
     "SECURITY.md",
+    "CONTRIBUTING.md",
     "NOTICE",
     "action.yml"
   ],
@@ -33,22 +35,28 @@
   },
   "keywords": [
     "eu-cbam",
+    "cbam-omnibus-50t",
     "carbon-border-adjustment",
     "green-steel",
     "h2-dri",
+    "molten-oxide-electrolysis",
     "lc3-cement",
     "pqc",
     "ml-dsa-87",
     "fips-204",
     "xml-verifier",
-    "stoichiometry"
+    "sarif",
+    "cyclonedx-cbom"
   ],
   "scripts": {
     "test": "node --test test/cbamXmlVerifier.test.mjs",
     "selftest": "node bin/cbam-xml-verifier.mjs selftest"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@noble/post-quantum": "^0.8.0"
+  },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

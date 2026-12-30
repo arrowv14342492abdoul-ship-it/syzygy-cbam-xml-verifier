@@ -1,0 +1,42 @@
+name: CI — @syzygy-pqc/cbam-xml-verifier (EU CBAM XML, 50t Omnibus & FIPS 204 ML-DSA-87 Verifier)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install audited PQC dependency (@noble/post-quantum)
+        run: npm ci --ignore-scripts 2>/dev/null || npm install --no-audit --no-fund --ignore-scripts
+      - name: Run deterministic Node 22 unit & adversarial tests
+        run: npm test
+      - name: Run CLI offline selftest
+        run: npm run selftest
+      - name: Verify tarball packaging
+        run: npm pack --dry-run
+      - name: Publish to npmjs with Sigstore OIDC provenance (on release)
+        if: github.event_name == 'release'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN not configured; skipping publish."
+            exit 0
+          fi
+          npm publish --access public --provenance

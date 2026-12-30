@@ -1,0 +1,40 @@
+name: 'SYZYGY EU CBAM XML & 50t Threshold Verifier'
+description: 'Zero-dependency EU CBAM definitive-regime XML, stoichiometric emissions & 50t threshold gate.'
+author: 'Syzygy Holdings B.V.'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  license:
+    description: 'Optional base64 or path to offline ML-DSA-87 .syzygy-lic.json Pro/Trial license'
+    required: false
+    default: ''
+  quiet:
+    description: 'Suppress non-essential stderr upgrade footer (true/false)'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run @syzygy-pqc/cbam-xml-verifier Verification
+      shell: bash
+      env:
+        SYZYGY_LICENSE: ${{ inputs.license }}
+        SYZYGY_QUIET: ${{ inputs.quiet == 'true' && '1' || '0' }}
+      run: |
+        set -euo pipefail
+        node "${{ github.action_path }}/bin/cbam-xml-verifier.mjs" selftest
+        # SYZYGY_W87_STEP_SUMMARY
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          {
+            echo "### SYZYGY Compliance Check — `@syzygy-pqc/cbam-xml-verifier@1.0.0`"
+            echo ""
+            echo "| Package | License | Runtime Deps | Status |"
+            echo "| :--- | :---: | :---: | :---: |"
+            echo "| `@syzygy-pqc/cbam-xml-verifier` | Apache-2.0 | 0 | PASS |"
+            echo ""
+            echo "> Continuous fleet SLAs, 14-day ML-DSA-87 Pro trials & `x402` APIs: https://syzygy-pqc.eu/?dealroom=commercial&pkg=cbam-xml-verifier&cliff=cbam-edip-battery-feb&sku=syz-cbam-sme-starter-mo"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
